@@ -56,7 +56,7 @@ class mer {
     uint8_t* rc_m_bytes = reinterpret_cast<uint8_t*>(&rc_mask);
     const uint8_t* symbol_bytes = reinterpret_cast<const uint8_t*>(&symbols_);
     const uint8_t* mask_bytes = reinterpret_cast<const uint8_t*>(&mask_);
-    for (uint8_t i = 0; i < 7; ++i) {
+    for (uint8_t i = 0; i <= 7; ++i) {
       rc_bytes[7 - i] = internal::byte_rc[symbol_bytes[i]];
       rc_m_bytes[7 - i] = internal::byte_rev[mask_bytes[i]];
     }

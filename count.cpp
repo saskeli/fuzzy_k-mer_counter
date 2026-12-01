@@ -91,10 +91,13 @@ void output_results(const std::filesystem::path& fasta_s, mer_v_t& mers,
     uint64_t count = counts[i];
     if constexpr (reverse_complement) {
       if (i + 1 < mers.size() && mers[i].rc() == mers[i + 1]) {
-        count += counts[++i];
+        mer.print(std::cout) << "\t" << (count + counts[++i]) << "\t" << count <<"\n";
+      } else {
+        mer.print(std::cout) << "\t" << count << "\t" << count <<"\n";
       }
+    } else {
+      mer.print(std::cout) << "\t" << count << "\n";
     }
-    mer.print(std::cout) << "\t" << count << "\n";
   }
   std::cout << std::flush;
 }
