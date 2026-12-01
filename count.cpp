@@ -40,6 +40,7 @@ void help(char const* arg, int t) {
       << "               Only runs multithreaded on batch jobs.\n"
       << "-p path        Prefix path to add to (each) fasta_file.\n"
       << "-L             Extend max k to 64, by sacrificing some performance.\n"
+      << "-o             Output parsed options to command line.\n"
       << "-h             Display this message and exit." << std::endl;
 }
 
@@ -179,6 +180,8 @@ int main(int argc, char const* argv[]) {
   int fasta_i = 0;
   int batch_i = 0;
   std::vector<fkc::long_mer> mers;
+  bool output_opts = false;
+  std::vector<long> mer_idx;
 
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "-h") == 0) {
@@ -192,6 +195,8 @@ int main(int argc, char const* argv[]) {
       opt.threads = std::stol(argv[++i]);
     } else if (std::strcmp(argv[i], "-b") == 0) {
       batch_i = ++i;
+    } else if (std::strcmp(argv[i], "-o") == 0) {
+      output_opts = true;
     } else if (std::strcmp(argv[i], "-p") == 0) {
       opt.prefix = argv[++i];
     } else if (std::strcmp(argv[i], "-L") == 0) {
@@ -199,13 +204,25 @@ int main(int argc, char const* argv[]) {
     } else if (fasta_i == 0) {
       fasta_i = i;
     } else {
-      mers.push_back({argv[i]});
-      fkc::long_mer rc = mers.back().rc();
-      if (opt.reverse_complement && mers.back() != rc) {
-        mers.push_back(rc);
-      }
+      mer_idx.push_back(i);
     }
   }
+
+  if (output_opts) {
+    std::cerr << "Prefix: \t" << opt.prefix << "\n"
+              << "Fasta: \t" << (fasta_i == 0 ? "" : argv[fasta_i]) << "\n"
+              << "Threads: \t" << opt.threads << "\n"
+              << "Count reverse complements: \t" << (opt.reverse_complement ? "true" : "false") << "\n"
+              << "Single match per read: \t" << (opt.single_match_per_read ? "true" : "false") << "\n"
+              << "Max k: \t" << (opt.large_k ? 64 : 32) << std::endl;
+    if (mer_idx.size() > 0) {
+      std::cerr << "Mers:\n";
+      for (auto i : mer_idx) {
+        std::cerr << "\t" << argv[i] << "\n";
+      }
+      std::cerr << std::flush;
+    }
+  }  
 
   if (batch_i) {
     std::cerr << "Reading batch data from " << argv[batch_i] << std::endl;
@@ -217,17 +234,24 @@ int main(int argc, char const* argv[]) {
     }
     
   } else if (fasta_i != 0) {
+    for (auto i : mer_idx) {
+      mers.push_back({argv[i]});
+      fkc::long_mer rc = mers.back().rc();
+      if (opt.reverse_complement && mers.back() != rc) {
+        mers.push_back(rc);
+      }
+    }
     if (opt.single_match_per_read) {
       if (opt.reverse_complement) {
         single_run<true, true>(opt.prefix / argv[fasta_i], mers);
       } else {
-        single_run<true, true>(opt.prefix / argv[fasta_i], mers);
+        single_run<true, false>(opt.prefix / argv[fasta_i], mers);
       }
     } else {
       if (opt.reverse_complement) {
         single_run<false, true>(opt.prefix / argv[fasta_i], mers);
       } else {
-        single_run<false, true>(opt.prefix / argv[fasta_i], mers);
+        single_run<false, false>(opt.prefix / argv[fasta_i], mers);
       }
     }
     
